@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>π — The Infinite Circle</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #f0d080;
+    --gold-dim: #7a621e;
+    --crimson: #8b1a1a;
+    --teal: #1a7a7a;
+    --deep: #04050a;
+    --void: #000000;
+    --text: #e8dfc8;
+    --text-dim: #8a7f6a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--deep);
+    color: var(--text);
+    font-family: 'Crimson Pro', serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* ── STAR FIELD ── */
+  #starfield {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  }
+
+  /* ── RIPPLE CANVAS ── */
+  #ripple-canvas {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.35;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative; z-index: 10;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 2rem;
+  }
+
+  .hero-ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 1px solid;
+    animation: ring-pulse 4s ease-in-out infinite;
+  }
+  .hero-ring:nth-child(1){ width:260px; height:260px; border-color: rgba(201,168,76,0.6); animation-delay: 0s; }
+  .hero-ring:nth-child(2){ width:360px; height:360px; border-color: rgba(201,168,76,0.35); animation-delay: 0.6s; }
+  .hero-ring:nth-child(3){ width:480px; height:480px; border-color: rgba(201,168,76,0.18); animation-delay: 1.2s; }
+  .hero-ring:nth-child(4){ width:620px; height:620px; border-color: rgba(201,168,76,0.08); animation-delay: 1.8s; }
+
+  @keyframes ring-pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.04); opacity: 0.6; }
+  }
+
+  .pi-glyph {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(7rem, 18vw, 14rem);
+    font-weight: 900;
+    line-height: 1;
+    background: linear-gradient(160deg, #f0d080 0%, #c9a84c 40%, #7a621e 70%, #f0d080 100%);
+    background-size: 200% 200%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: gold-shift 6s ease infinite, hero-appear 1.4s ease forwards;
+    opacity: 0;
+    filter: drop-shadow(0 0 40px rgba(201,168,76,0.5));
+    position: relative; z-index: 2;
+  }
+  @keyframes gold-shift {
+    0%,100%{ background-position: 0% 50%; }
+    50%{ background-position: 100% 50%; }
+  }
+  @keyframes hero-appear {
+    from { opacity: 0; transform: scale(0.7) translateY(30px); }
+    to   { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .pi-value {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(0.65rem, 1.6vw, 1rem);
+    color: var(--gold-dim);
+    letter-spacing: 0.12em;
+    margin: 0.8rem 0 0.4rem;
+    animation: fade-up 1.8s 0.4s ease forwards; opacity: 0;
+    position: relative; z-index: 2;
+  }
+  .pi-value span { color: var(--gold); }
+
+  .hero-sub {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(0.7rem, 2vw, 1rem);
+    letter-spacing: 0.4em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-top: 1.2rem;
+    animation: fade-up 1.8s 0.8s ease forwards; opacity: 0;
+    position: relative; z-index: 2;
+  }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; letter-spacing: 0.3em; color: var(--gold-dim);
+    animation: bounce 2.5s ease infinite;
+    z-index: 10;
+  }
+  @keyframes bounce {
+    0%,100%{ transform: translateY(0); }
+    50%{ transform: translateY(8px); }
+  }
+
+  /* ── SECTION WRAPPER ── */
+  .sections { position: relative; z-index: 10; }
+
+  .section {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 5rem 2rem;
+    opacity: 0;
+    transform: translateY(50px);
+    transition: opacity 0.9s ease, transform 0.9s ease;
+  }
+  .section.visible { opacity: 1; transform: translateY(0); }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    color: var(--gold-dim);
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+  }
+
+  .section-title {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.4rem, 4vw, 2.4rem);
+    font-weight: 700;
+    color: var(--gold-light);
+    line-height: 1.2;
+    margin-bottom: 1.5rem;
+  }
+
+  .divider {
+    width: 80px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 1.5rem 0;
+  }
+
+  .section-body {
+    font-size: 1.15rem;
+    line-height: 1.9;
+    color: var(--text);
+    font-weight: 300;
+  }
+  .section-body em { color: var(--gold-light); font-style: italic; }
+  .section-body strong { color: var(--gold); font-weight: 400; }
+
+  /* ── FORMULA BLOCK ── */
+  .formula-block {
+    background: linear-gradient(135deg, rgba(201,168,76,0.06), rgba(201,168,76,0.02));
+    border: 1px solid rgba(201,168,76,0.2);
+    border-left: 3px solid var(--gold);
+    padding: 1.5rem 2rem;
+    margin: 2rem 0;
+    border-radius: 0 4px 4px 0;
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    color: var(--gold-light);
+    letter-spacing: 0.05em;
+    position: relative;
+    overflow: hidden;
+  }
+  .formula-block::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, rgba(201,168,76,0.04) 0%, transparent 60%);
+  }
+  .formula-label {
+    font-size: 0.65rem; letter-spacing: 0.3em; color: var(--gold-dim);
+    display: block; margin-bottom: 0.6rem;
+  }
+
+  /* ── DIGIT STREAM ── */
+  .digit-stream {
+    display: flex; flex-wrap: wrap; gap: 2px;
+    margin: 2rem 0; max-height: 120px; overflow: hidden;
+    mask-image: linear-gradient(to bottom, black 60%, transparent);
+  }
+  .digit-stream span {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.9rem;
+    width: 1.4em; text-align: center;
+    color: var(--gold-dim);
+    animation: digit-flicker var(--d,3s) ease infinite;
+    animation-delay: var(--dl,0s);
+  }
+  .digit-stream span.highlight { color: var(--gold); font-weight: 700; }
+  @keyframes digit-flicker {
+    0%,80%,100%{ opacity: 1; }
+    90%{ opacity: 0.2; }
+  }
+
+  /* ── CIRCLE VISUALISER ── */
+  .circle-viz {
+    display: flex; align-items: center; justify-content: center;
+    margin: 3rem 0;
+    gap: 3rem;
+    flex-wrap: wrap;
+  }
+  .svg-wrap { position: relative; width: 220px; height: 220px; flex-shrink: 0; }
+  .svg-wrap svg { width: 100%; height: 100%; }
+  .svg-wrap .label-r, .svg-wrap .label-d, .svg-wrap .label-c {
+    position: absolute; font-family: 'Space Mono', monospace; font-size: 0.72rem; color: var(--gold);
+  }
+  .svg-wrap .label-r { top: 50%; right: 0; transform: translate(0,-50%); }
+  .svg-wrap .label-d { bottom: 18px; left: 50%; transform: translateX(-50%); }
+  .svg-wrap .label-c { top: 5px; left: 50%; transform: translateX(-50%); letter-spacing: 0.05em; }
+
+  .circle-facts { max-width: 320px; }
+  .fact-row {
+    display: flex; align-items: baseline; gap: 0.8rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid rgba(201,168,76,0.12);
+  }
+  .fact-row:last-child { border-bottom: none; }
+  .fact-sym {
+    font-family: 'Space Mono', monospace; font-size: 1.1rem; color: var(--gold); min-width: 60px;
+  }
+  .fact-desc { font-size: 1rem; color: var(--text-dim); }
+
+  /* ── EULER PANEL ── */
+  .euler-panel {
+    text-align: center;
+    padding: 3rem 2rem;
+    background: radial-gradient(ellipse at center, rgba(201,168,76,0.06) 0%, transparent 70%);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 4px;
+    margin: 2rem 0;
+    position: relative;
+    overflow: hidden;
+  }
+  .euler-eq {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    background: linear-gradient(120deg, #f0d080, #c9a84c, #f0d080);
+    background-size: 200%;
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    animation: gold-shift 4s ease infinite;
+    line-height: 1.1;
+  }
+  .euler-caption {
+    margin-top: 1.2rem; font-size: 1.05rem; color: var(--text-dim); font-style: italic;
+  }
+  .euler-glow {
+    position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(201,168,76,0.07) 0%, transparent 65%);
+    animation: euler-breathe 5s ease infinite;
+  }
+  @keyframes euler-breathe {
+    0%,100%{ opacity: 1; }
+    50%{ opacity: 0.3; }
+  }
+
+  /* ── TIMELINE ── */
+  .timeline { position: relative; padding-left: 2rem; margin: 2rem 0; }
+  .timeline::before {
+    content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px;
+    background: linear-gradient(to bottom, var(--gold-dim), transparent);
+  }
+  .tl-item {
+    position: relative; padding: 0.5rem 0 1.5rem 1.5rem;
+    opacity: 0; transform: translateX(-20px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .tl-item.visible { opacity: 1; transform: translateX(0); }
+  .tl-item::before {
+    content: ''; position: absolute; left: -4px; top: 0.7rem;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 10px var(--gold);
+  }
+  .tl-year {
+    font-family: 'Space Mono', monospace; font-size: 0.75rem;
+    color: var(--gold); letter-spacing: 0.2em;
+  }
+  .tl-text { font-size: 1rem; color: var(--text-dim); line-height: 1.6; margin-top: 0.2rem; }
+
+  /* ── MONTE CARLO ── */
+  .monte-wrap {
+    display: flex; flex-wrap: wrap; gap: 2rem; align-items: flex-start;
+    margin: 2rem 0;
+  }
+  #mc-canvas {
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 4px;
+    background: rgba(0,0,0,0.6);
+    flex-shrink: 0;
+  }
+  .monte-info { flex: 1; min-width: 200px; }
+  .monte-stat {
+    margin-bottom: 1rem;
+  }
+  .monte-stat-label {
+    font-family: 'Space Mono', monospace; font-size: 0.65rem; letter-spacing: 0.3em; color: var(--gold-dim);
+  }
+  .monte-stat-val {
+    font-family: 'Space Mono', monospace; font-size: 1.8rem; color: var(--gold); margin-top: 0.2rem;
+  }
+  .mc-btn {
+    font-family: 'Cinzel Decorative', serif; font-size: 0.7rem; letter-spacing: 0.2em;
+    background: transparent; border: 1px solid var(--gold-dim); color: var(--gold);
+    padding: 0.7rem 1.5rem; cursor: pointer; margin-top: 0.5rem;
+    transition: all 0.3s;
+  }
+  .mc-btn:hover { background: rgba(201,168,76,0.1); border-color: var(--gold); }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 10;
+    text-align: center; padding: 4rem 2rem;
+    font-family: 'Space Mono', monospace; font-size: 0.65rem;
+    letter-spacing: 0.3em; color: var(--gold-dim);
+    border-top: 1px solid rgba(201,168,76,0.08);
+  }
+
+  /* ── HORIZONTAL RULE ── */
+  hr.golden {
+    border: none;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim) 30%, var(--gold) 50%, var(--gold-dim) 70%, transparent);
+    margin: 0;
+  }
+
+  /* ── PARTICLE BURST ── */
+  .burst { position: fixed; pointer-events: none; z-index: 999; }
+  .burst-dot {
+    position: absolute; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--gold);
+    animation: burst-fly var(--t,0.8s) ease forwards;
+  }
+  @keyframes burst-fly {
+    from{ opacity:1; transform: translate(0,0) scale(1); }
+    to  { opacity:0; transform: translate(var(--dx),var(--dy)) scale(0.2); }
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 600px) {
+    .hero-ring:nth-child(3),
+    .hero-ring:nth-child(4) { display: none; }
+    .circle-viz { flex-direction: column; align-items: flex-start; }
+    .monte-wrap { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<canvas id="ripple-canvas"></canvas>
+
+<!-- ── HERO ── -->
+<section class="hero">
+  <div class="hero-ring"></div>
+  <div class="hero-ring"></div>
+  <div class="hero-ring"></div>
+  <div class="hero-ring"></div>
+  <div class="pi-glyph">π</div>
+  <div class="pi-value"><span>3.</span>14159265358979323846264338327950288…</div>
+  <p class="hero-sub">The infinite constant</p>
+  <div class="scroll-hint">▼ scroll to explore ▼</div>
+</section>
+
+<hr class="golden">
+
+<!-- ── SECTIONS ── -->
+<div class="sections">
+
+  <!-- What is Pi -->
+  <div class="section" id="s1">
+    <div class="section-label">01 — Definition</div>
+    <h2 class="section-title">The Ratio That Governs All Circles</h2>
+    <div class="divider"></div>
+    <div class="section-body">
+      <p>π (pi) is the ratio of a circle's <em>circumference</em> to its <em>diameter</em> — a relationship that holds for <strong>every circle in existence</strong>, regardless of size. Whether you measure an electron's orbit or a galaxy's spiral, the ratio never changes.</p>
+    </div>
+
+    <div class="circle-viz">
+      <div class="svg-wrap">
+        <svg viewBox="0 0 200 200">
+          <defs>
+            <radialGradient id="cg"><stop offset="0%" stop-color="rgba(201,168,76,0.1)"/><stop offset="100%" stop-color="transparent"/></radialGradient>
+          </defs>
+          <!-- filled circle -->
+          <circle cx="100" cy="100" r="80" fill="url(#cg)" stroke="rgba(201,168,76,0.25)" stroke-width="1"/>
+          <!-- circumference arc animated -->
+          <circle cx="100" cy="100" r="80" fill="none" stroke="#c9a84c" stroke-width="2"
+            stroke-dasharray="502" stroke-dashoffset="502" id="circ-arc">
+            <animate attributeName="stroke-dashoffset" from="502" to="0" dur="3s" fill="freeze" begin="0.5s"/>
+          </circle>
+          <!-- diameter -->
+          <line x1="20" y1="100" x2="180" y2="100" stroke="rgba(201,168,76,0.4)" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <!-- radius -->
+          <line x1="100" y1="100" x2="180" y2="100" stroke="#f0d080" stroke-width="2"/>
+          <circle cx="100" cy="100" r="3" fill="#f0d080"/>
+          <!-- dots -->
+          <circle cx="20" cy="100" r="3" fill="rgba(201,168,76,0.6)"/>
+          <circle cx="180" cy="100" r="3" fill="rgba(201,168,76,0.6)"/>
+        </svg>
+        <span class="label-r">r</span>
+        <span class="label-d">diameter = 2r</span>
+        <span class="label-c">C = 2πr</span>
+      </div>
+      <div class="circle-facts">
+        <div class="fact-row"><div class="fact-sym">C =</div><div class="fact-desc">2πr &nbsp;(circumference)</div></div>
+        <div class="fact-row"><div class="fact-sym">A =</div><div class="fact-desc">πr² &nbsp;(area)</div></div>
+        <div class="fact-row"><div class="fact-sym">V =</div><div class="fact-desc">⁴⁄₃πr³ &nbsp;(sphere vol.)</div></div>
+        <div class="fact-row"><div class="fact-sym">π =</div><div class="fact-desc">C ÷ d &nbsp;for any circle</div></div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="golden">
+
+  <!-- Irrational & Transcendental -->
+  <div class="section" id="s2">
+    <div class="section-label">02 — Nature</div>
+    <h2 class="section-title">Irrational. Transcendental. Infinite.</h2>
+    <div class="divider"></div>
+    <div class="section-body">
+      <p>π is <strong>irrational</strong> — it cannot be expressed as a fraction of two integers. Its decimal expansion <em>never repeats and never ends</em>.</p>
+      <p style="margin-top:1rem;">π is also <strong>transcendental</strong> — it is not the root of any non-zero polynomial with rational coefficients. Hermite proved e transcendental in 1873; Lindemann proved π transcendental in <em>1882</em>, finally settling the ancient problem of "squaring the circle" as <strong>impossible</strong>.</p>
+    </div>
+    <div class="formula-block">
+      <span class="formula-label">PROOF OF IRRATIONALITY (Lambert, 1761)</span>
+      tan(x) is irrational for every non-zero rational x<br>
+      tan(π/4) = 1  →  π/4 must be irrational  →  π is irrational ∎
+    </div>
+    <div class="section-body">
+      <p>The first 50 decimal places — every digit is equally likely, with <em>no discernible pattern</em>:</p>
+    </div>
+    <div class="digit-stream" id="dstream"></div>
+  </div>
+
+  <hr class="golden">
+
+  <!-- Euler's Identity -->
+  <div class="section" id="s3">
+    <div class="section-label">03 — Euler's Identity</div>
+    <h2 class="section-title">The Most Beautiful Equation</h2>
+    <div class="divider"></div>
+    <div class="section-body">
+      <p>Euler's identity unifies the five most fundamental constants in mathematics in a single, breathtaking equation. Consistently voted <em>"the most beautiful theorem in mathematics"</em> in polls of mathematicians.</p>
+    </div>
+    <div class="euler-panel">
+      <div class="euler-glow"></div>
+      <div class="euler-eq" id="euler-eq">e<sup style="font-size:0.55em">iπ</sup> + 1 = 0</div>
+      <div class="euler-caption">
+        e &nbsp;·&nbsp; i &nbsp;·&nbsp; π &nbsp;·&nbsp; 1 &nbsp;·&nbsp; 0 &nbsp;—&nbsp; five constants, one truth
+      </div>
+    </div>
+    <div class="formula-block">
+      <span class="formula-label">FIVE FUNDAMENTAL CONSTANTS</span>
+      e ≈ 2.71828…  (base of natural logarithm)<br>
+      i = √−1       (imaginary unit)<br>
+      π ≈ 3.14159…  (circle ratio)<br>
+      1             (multiplicative identity)<br>
+      0             (additive identity)
+    </div>
+  </div>
+
+  <hr class="golden">
+
+  <!-- Series & Formulas -->
+  <div class="section" id="s4">
+    <div class="section-label">04 — Infinite Series</div>
+    <h2 class="section-title">Paths to π Through Infinity</h2>
+    <div class="divider"></div>
+    <div class="section-body">
+      <p>Mathematicians have discovered hundreds of infinite series that converge to π. Each reveals a different hidden connection between π and the integers.</p>
+    </div>
+    <div class="formula-block">
+      <span class="formula-label">LEIBNIZ / GREGORY (1671–1674)</span>
+      π/4 = 1 − 1/3 + 1/5 − 1/7 + 1/9 − ···
+    </div>
+    <div class="formula-block">
+      <span class="formula-label">WALLIS PRODUCT (1655)</span>
+      π/2 = (2/1)·(2/3)·(4/3)·(4/5)·(6/5)·(6/7)····
+    </div>
+    <div class="formula-block">
+      <span class="formula-label">BASEL PROBLEM — EULER (1734)</span>
+      π²/6 = 1 + 1/4 + 1/9 + 1/16 + 1/25 + ···
+    </div>
+    <div class="formula-block">
+      <span class="formula-label">RAMANUJAN (1914) — ultra-fast convergence</span>
+      1/π = (2√2/9801) Σ (4n)!(1103+26390n) / (n!⁴ · 396⁴ⁿ)
+    </div>
+  </div>
+
+  <hr class="golden">
+
+  <!-- Monte Carlo -->
+  <div class="section" id="s5">
+    <div class="section-label">05 — Monte Carlo Method</div>
+    <h2 class="section-title">Throwing Darts at π</h2>
+    <div class="divider"></div>
+    <div class="section-body">
+      <p>If you throw random points into a unit square, the fraction that land inside the inscribed circle approximates <strong>π/4</strong>. With enough darts, chaos resolves into the infinite constant.</p>
+    </div>
+    <div class="monte-wrap">
+      <canvas id="mc-canvas" width="240" height="240"></canvas>
+      <div class="monte-info">
+        <div class="monte-stat">
+          <div class="monte-stat-label">ESTIMATED π</div>
+          <div class="monte-stat-val" id="mc-pi">—</div>
+        </div>
+        <div class="monte-stat">
+          <div class="monte-stat-label">POINTS THROWN</div>
+          <div class="monte-stat-val" id="mc-n">0</div>
+        </div>
+        <div class="monte-stat">
+          <div class="monte-stat-label">INSIDE CIRCLE</div>
+          <div class="monte-stat-val" id="mc-in">0</div>
+        </div>
+        <button class="mc-btn" id="mc-btn">▶ Start Simulation</button>
+      </div>
+    </div>
+  </div>
+
+  <hr class="golden">
+
+  <!-- History -->
+  <div class="section" id="s6">
+    <div class="section-label">06 — History</div>
+    <h2 class="section-title">Four Millennia of π</h2>
+    <div class="divider"></div>
+    <div class="timeline">
+      <div class="tl-item">
+        <div class="tl-year">~1900 BCE</div>
+        <div class="tl-text">Babylonians approximate π ≈ 3.125 using clay tablets.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">~250 BCE</div>
+        <div class="tl-text">Archimedes bounds π between 223/71 and 22/7 using 96-sided polygons — first rigorous estimate.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">499 CE</div>
+        <div class="tl-text">Aryabhata gives π ≈ 3.1416, remarkably accurate for the era.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1706</div>
+        <div class="tl-text">John Machin computes 100 decimal places; William Jones first uses the symbol <em>π</em>.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1761</div>
+        <div class="tl-text">Johann Lambert proves π is irrational.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1882</div>
+        <div class="tl-text">Lindemann proves π is transcendental — "squaring the circle" is impossible.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">1949</div>
+        <div class="tl-text">ENIAC computes 2,037 decimal places in 70 hours — the computer age of π begins.</div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-year">2024</div>
+        <div class="tl-text">Google Cloud computes 100 <em>trillion</em> decimal places — a new world record.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  π — IRRATIONAL · TRANSCENDENTAL · UNIVERSAL &nbsp;|&nbsp; ∞ digits, one constant
+</footer>
+
+<script>
+/* ═══════════════════════════════════
+   STARFIELD
+═══════════════════════════════════ */
+(function(){
+  const c = document.getElementById('starfield');
+  const ctx = c.getContext('2d');
+  let W, H, stars = [];
+
+  function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  for(let i=0;i<220;i++){
+    stars.push({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random()*1.2+0.2,
+      sp: Math.random()*0.3+0.05,
+      a: Math.random()
+    });
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s=>{
+      s.a += 0.005*s.sp;
+      const a = (Math.sin(s.a)+1)/2 * 0.85 + 0.1;
+      ctx.beginPath();
+      ctx.arc(s.x*W, s.y*H, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(201,168,76,${a*0.6})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════════════
+   RIPPLE ON CLICK
+═══════════════════════════════════ */
+(function(){
+  const c = document.getElementById('ripple-canvas');
+  const ctx = c.getContext('2d');
+  let W, H;
+  const ripples = [];
+
+  function resize(){ W = c.width = innerWidth; H = c.height = innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  document.addEventListener('click', e=>{
+    ripples.push({ x:e.clientX, y:e.clientY, r:0, max:200, a:1 });
+    burst(e.clientX, e.clientY);
+  });
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=ripples.length-1;i>=0;i--){
+      const rp = ripples[i];
+      rp.r += 4; rp.a -= 0.025;
+      if(rp.a<=0){ ripples.splice(i,1); continue; }
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI*2);
+      ctx.strokeStyle = `rgba(201,168,76,${rp.a})`;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════════════
+   PARTICLE BURST
+═══════════════════════════════════ */
+function burst(x, y){
+  const wrap = document.createElement('div');
+  wrap.className = 'burst';
+  wrap.style.left = x+'px'; wrap.style.top = y+'px';
+  document.body.appendChild(wrap);
+  const N = 12;
+  for(let i=0;i<N;i++){
+    const d = document.createElement('div');
+    d.className = 'burst-dot';
+    const angle = (i/N)*Math.PI*2;
+    const dist = 40+Math.random()*60;
+    d.style.setProperty('--dx', Math.cos(angle)*dist+'px');
+    d.style.setProperty('--dy', Math.sin(angle)*dist+'px');
+    d.style.setProperty('--t', (0.5+Math.random()*0.5)+'s');
+    d.style.left = '-2.5px'; d.style.top = '-2.5px';
+    wrap.appendChild(d);
+  }
+  setTimeout(()=> wrap.remove(), 1200);
+}
+
+/* ═══════════════════════════════════
+   DIGIT STREAM
+═══════════════════════════════════ */
+(function(){
+  const digits = '14159265358979323846264338327950288419716939937510582097494459230781640628620899862803482534211706798214808651328';
+  const container = document.getElementById('dstream');
+  digits.split('').forEach((ch, i)=>{
+    const s = document.createElement('span');
+    s.textContent = ch;
+    s.style.setProperty('--d', (2+Math.random()*4)+'s');
+    s.style.setProperty('--dl', (Math.random()*4)+'s');
+    if(Math.random()<0.12) s.classList.add('highlight');
+    container.appendChild(s);
+  });
+})();
+
+/* ═══════════════════════════════════
+   INTERSECTION OBSERVER — sections
+═══════════════════════════════════ */
+const sectionObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.12 });
+document.querySelectorAll('.section').forEach(el=> sectionObs.observe(el));
+
+const tlObs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('.tl-item').forEach((el,i)=>{
+  el.style.transitionDelay = (i*0.12)+'s';
+  tlObs.observe(el);
+});
+
+/* ═══════════════════════════════════
+   MONTE CARLO
+═══════════════════════════════════ */
+(function(){
+  const canvas = document.getElementById('mc-canvas');
+  const ctx = canvas.getContext('2d');
+  const btn = document.getElementById('mc-btn');
+  const piEl = document.getElementById('mc-pi');
+  const nEl  = document.getElementById('mc-n');
+  const inEl = document.getElementById('mc-in');
+  const S = 240;
+  let total=0, inside=0, raf=null, running=false;
+
+  function drawBg(){
+    ctx.fillStyle = '#04050a';
+    ctx.fillRect(0,0,S,S);
+    // circle
+    ctx.beginPath();
+    ctx.arc(S/2,S/2,S/2,0,Math.PI*2);
+    ctx.fillStyle = 'rgba(201,168,76,0.04)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(201,168,76,0.3)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    // square outline
+    ctx.strokeStyle = 'rgba(201,168,76,0.15)';
+    ctx.strokeRect(0,0,S,S);
+  }
+
+  function reset(){
+    total=0; inside=0;
+    drawBg();
+    piEl.textContent='—'; nEl.textContent='0'; inEl.textContent='0';
+  }
+
+  function step(){
+    const BATCH = 80;
+    for(let i=0;i<BATCH;i++){
+      const px = Math.random()*S;
+      const py = Math.random()*S;
+      const dx = px-S/2, dy = py-S/2;
+      const inC = dx*dx+dy*dy <= (S/2)*(S/2);
+      if(inC) inside++;
+      total++;
+      ctx.beginPath();
+      ctx.arc(px,py,1.2,0,Math.PI*2);
+      ctx.fillStyle = inC ? 'rgba(201,168,76,0.85)' : 'rgba(139,26,26,0.7)';
+      ctx.fill();
+    }
+    const est = 4*(inside/total);
+    piEl.textContent = est.toFixed(5);
+    nEl.textContent  = total.toLocaleString();
+    inEl.textContent = inside.toLocaleString();
+    if(total < 30000) raf = requestAnimationFrame(step);
+    else { running=false; btn.textContent='↺ Reset'; }
+  }
+
+  btn.addEventListener('click', ()=>{
+    if(running){ return; }
+    if(total>=30000){ reset(); return; }
+    running=true;
+    btn.textContent='⏸ Running…';
+    drawBg();
+    step();
+  });
+
+  reset();
+})();
+
+/* ═══════════════════════════════════
+   EULER EQ — char-by-char glow intro
+═══════════════════════════════════ */
+(function(){
+  const eq = document.getElementById('euler-eq');
+  const eulObs = new IntersectionObserver(entries=>{
+    if(entries[0].isIntersecting){
+      eq.style.animation='euler-pop 1.2s ease forwards';
+      eulObs.disconnect();
+    }
+  }, {threshold:0.5});
+  eulObs.observe(eq);
+})();
+</script>
+</style>
+</body>
+</html>
